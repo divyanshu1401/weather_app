@@ -11,7 +11,10 @@ RSpec.describe "Weather", type: :request do
         "temperature" => "20°C",
         "is_day" => 1,
         "max_temperature" => "25°C",
-        "min_temperature" => "15°C"
+        "min_temperature" => "15°C",
+        "forecast" => [
+          { "date" => "2025-01-01", "max_temperature" => "25°C", "min_temperature" => "15°C" }
+        ]
       }
       cache = ActiveSupport::Cache::MemoryStore.new
       cache.write("12345", cached)
@@ -22,7 +25,10 @@ RSpec.describe "Weather", type: :request do
 
       get "/weather", params: weather_params
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)).to eq(cached.merge("from_cache" => true))
+      body = JSON.parse(response.body)
+      expect(body["forecast"]).to be_an(Array)
+      expect(body["forecast"]).not_to be_empty
+      expect(body).to eq(cached.merge("from_cache" => true))
     end
 
     it "renders bad_request when geolocation fails" do
@@ -42,7 +48,7 @@ RSpec.describe "Weather", type: :request do
 
       location_data = {
         "features" => [
-          { "geometry" => { "coordinates" => [100.0, 50.0] } }
+          { "geometry" => { "coordinates" => [ 100.0, 50.0 ] } }
         ]
       }
       allow(GeoLocationService).to receive(:fetch_by_address).and_return(location_data)
@@ -60,22 +66,28 @@ RSpec.describe "Weather", type: :request do
 
       location_data = {
         "features" => [
-          { "geometry" => { "coordinates" => [101.0, 51.0] } }
+          { "geometry" => { "coordinates" => [ 101.0, 51.0 ] } }
         ]
       }
       weather = {
         "temperature" => "22°C",
         "is_day" => 1,
         "max_temperature" => "28°C",
-        "min_temperature" => "18°C"
+        "min_temperature" => "18°C",
+        "forecast" => [
+          { "date" => "2025-01-01", "max_temperature" => "28°C", "min_temperature" => "18°C" },
+          { "date" => "2025-01-02", "max_temperature" => "27°C", "min_temperature" => "17°C" }
+        ]
       }
 
       allow(GeoLocationService).to receive(:fetch_by_address).and_return(location_data)
       allow(WeatherService).to receive(:fetch_weather_data).and_return(weather)
-
       get "/weather", params: weather_params
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)).to eq(weather)
+      body = JSON.parse(response.body)
+      expect(body["forecast"]).to be_an(Array)
+      expect(body["forecast"]).not_to be_empty
+      expect(body).to eq(weather)
 
       # ensure cached
       expect(cache.read("12345")).to eq(weather)

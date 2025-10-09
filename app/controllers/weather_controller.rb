@@ -12,12 +12,12 @@ class WeatherController < ApplicationController
     if location_data[:error]
       return render json: { error: location_data[:error] }, status: :bad_request
     end
-    longitude, latitude = location_data.dig('features', 0, 'geometry', 'coordinates')
+    longitude, latitude = location_data.dig("features", 0, "geometry", "coordinates")
     weather_data = WeatherService.fetch_weather_data(longitude, latitude)
     if weather_data[:error]
-      render json: { error: weather_data['reason'] }, status: :bad_request
+      render json: { error: weather_data["reason"] }, status: :bad_request
     else
-      #cache the weather data for 30 minutes with key as zip
+      # cache the weather data for 30 minutes with key as zip
       Rails.cache.write(location_info[:zip], weather_data, expires_in: 30.minutes)
       render json: weather_data
     end
