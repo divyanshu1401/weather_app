@@ -1,7 +1,7 @@
-require 'net/http'
-require 'json'
-require 'async'
-require 'async/http/internet'
+require "net/http"
+require "json"
+require "async"
+require "async/http/internet"
 
 class WeatherService
   def self.fetch_weather_data(longitude, latitude)
@@ -28,26 +28,33 @@ class WeatherService
 
       current_weather = current_task.wait
       daily_weather = daily_task.wait
-
-      # Check for errors separately
-      if current_weather['error']
+      if current_weather["error"]
         return { error: "Current weather API: #{current_weather['reason'] || current_weather['error']}" }
       end
 
-      if daily_weather['error']
+      if daily_weather["error"]
         return { error: "Daily weather API: #{daily_weather['reason'] || daily_weather['error']}" }
       end
 
-      # Parse data safely
-      temperature = current_weather.dig('current_weather', 'temperature')
-      max_temp = daily_weather.dig('daily', 'temperature_2m_max', 0)
-      min_temp = daily_weather.dig('daily', 'temperature_2m_min', 0)
+      temperature = current_weather.dig("current_weather", "temperature")
+      max_temp = daily_weather.dig("daily", "temperature_2m_max", 0)
+      min_temp = daily_weather.dig("daily", "temperature_2m_min", 0)
+      daily = daily_weather["daily"]
+      days = daily["time"].zip(daily["temperature_2m_max"], daily["temperature_2m_min"])
+      forecast = days.first(5).map do |date, max, min|
+        {
+          date: date,
+          max_temperature: "#{max}°C",
+          min_temperature: "#{min}°C"
+        }
+      end
 
       {
         temperature: "#{temperature}°C",
-        is_day: current_weather.dig('current_weather', 'is_day'),
+        is_day: current_weather.dig("current_weather", "is_day"),
         max_temperature: "#{max_temp}°C",
-        min_temperature: "#{min_temp}°C"
+        min_temperature: "#{min_temp}°C",
+        forecast: forecast
       }
     ensure
       http_client&.close
