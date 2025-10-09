@@ -1,12 +1,21 @@
 # About the App
-A simple Rails API that returns current and daily weather for a given city/state/zip. It uses Open-Meteo for weather and OpenStreetMap Nominatim for geocoding. Results are cached per zip for 30 minutes.
+This app provides the current temperature, as well as the minimum and maximum temperatures of the day for a given location.  
+It fetches weather data using external APIs and supports caching for faster repeated queries.
+
+Simply provide a location (city, state, zip) and receive up-to-date weather information including:
+- Current temperature
+- Minimum temperature of the day
+- Maximum temperature of the day
+Results are cached per zip for 30 minutes.
 
 # How to use
 - Setup: bundle install
 - Run: rails s (http://localhost:3000)
 - Request: GET /weather?weather[city]=New+York&weather[state]=NY&weather[zip]=10001
-  Example:
+  Examples:
   curl "http://localhost:3000/weather?weather[city]=New%20York&weather[state]=NY&weather[zip]=10001"
+  curl "http://localhost:3000/weather?weather[city]=San%20Francisco&weather[state]=CA&weather[zip]=94103"
+  curl "http://localhost:3000/weather?weather[city]=Seattle&weather[state]=WA&weather[zip]=98101"
 - Response (example):
   {
     "temperature": "22°C",
@@ -15,11 +24,3 @@ A simple Rails API that returns current and daily weather for a given city/state
     "min_temperature": "18°C"
   }
 - If cached: same payload plus { "from_cache": true }
-
-# Test coverage
-- RSpec request specs cover WeatherController:
-  - returns cached weather
-  - geolocation error -> 400
-  - weather service error -> 400
-  - success caches and returns data
-- Run tests: bundle exec rspec
